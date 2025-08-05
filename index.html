@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flexi Expense Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4 bg-light">
+
+  <h2 class="text-center mb-4">💼 Flexi Expense Tracker</h2>
+
+  <!-- Wallet Setup -->
+  <div class="mb-3">
+    <label for="initialInput" class="form-label fw-bold">Wallet Amount (optional)</label>
+    <input type="number" id="initialInput" class="form-control" placeholder="e.g. 1000">
+    <button onclick="setInitial()" class="btn btn-primary mt-2">💾 Save Wallet</button>
+    <div class="text-muted mt-1">Saved Wallet: ₹<span id="walletDisplay">0</span></div>
+  </div>
+
+  <!-- Balance Display -->
+  <div class="alert alert-info text-center">
+    💰 Current Balance: ₹<span id="balance">0</span>
+  </div>
+
+  <!-- Category -->
+  <div class="mb-3">
+    <label class="form-label fw-bold">Select Category</label><br>
+    <button class="btn btn-outline-dark m-1" onclick="selectCategory('🛒 Food', this)">🛒 Food</button>
+    <button class="btn btn-outline-dark m-1" onclick="selectCategory('💊 Medicine', this)">💊 Medicine</button>
+    <button class="btn btn-outline-dark m-1" onclick="selectCategory('🚌 Travel', this)">🚌 Travel</button>
+    <button class="btn btn-outline-dark m-1" onclick="selectCategory('🎁 Other', this)">🎁 Other</button>
+    <div class="mt-2">Selected: <strong id="selectedCategory">None</strong></div>
+  </div>
+
+  <!-- Type Toggle -->
+  <div class="mb-3">
+    <label class="form-label fw-bold">Type</label><br>
+    <input type="radio" name="type" value="income" id="income" checked> <label for="income">Income</label>
+    <input type="radio" name="type" value="expense" id="expense" class="ms-3"> <label for="expense">Expense</label>
+  </div>
+
+  <!-- Amount Input -->
+  <div class="mb-3">
+    <label for="amountInput" class="form-label fw-bold">Amount</label>
+    <input type="number" id="amountInput" class="form-control" placeholder="e.g. 500">
+    <button onclick="addEntry()" class="btn btn-success mt-2">➕ Add Entry</button>
+  </div>
+
+  <!-- History -->
+  <div>
+    <h5>🧾 Transaction History</h5>
+    <ul id="historyList" class="list-group"></ul>
+  </div>
+
+  <!-- Reset Button -->
+  <div class="mt-4 text-center">
+    <button onclick="resetAll()" class="btn btn-danger">🔁 Reset Everything</button>
+    <div id="resetMsg" class="text-danger mt-2 fw-bold"></div>
+  </div>
+
+  <script>
+    let entries = [];
+    let selectedCategory = "";
+    let initialWallet = 0;
+
+    function loadData() {
+      entries = JSON.parse(localStorage.getItem("flexi-entries")) || [];
+      initialWallet = parseFloat(localStorage.getItem("flexi-initial")) || 0;
+    }
+
+    function saveData() {
+      localStorage.setItem("flexi-entries", JSON.stringify(entries));
+      localStorage.setItem("flexi-initial", initialWallet);
+    }
+
+    function setInitial() {
+      const val = parseFloat(document.getElementById("initialInput").value);
+      if (!isNaN(val)) {
+        initialWallet = val;
+        saveData();
+        render();
+      }
+    }
+
+    function preset(amount) {
+      document.getElementById("initialInput").value = amount;
+      setInitial();
+    }
+
+    function selectCategory(category, btn) {
+      selectedCategory = category;
+      document.getElementById("selectedCategory").innerText = category;
+      document.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function addEntry() {
+      const amount = parseFloat(document.getElementById("amountInput").value);
+      const type = document.querySelector('input[name="type"]:checked').value;
+
+      if (!selectedCategory || isNaN(amount) || amount <= 0) {
+        alert("Fill all fields properly.");
+        return;
+      }
+
+      const signedAmount = type === "expense" ? -Math.abs(amount) : amount;
+
+      const entry = {
+        category: selectedCategory,
+        amount: signedAmount,
+        time: new Date().toLocaleTimeString()
+      };
+
+      entries.push(entry);
+      saveData();
+      selectedCategory = "";
+      document.getElementById("selectedCategory").innerText = "None";
+      document.getElementById("amountInput").value = "";
+      render();
+    }
+
+    function render() {
+      document.getElementById("walletDisplay").innerText = initialWallet;
+      let balance = initialWallet;
+      const history = document.getElementById("historyList");
+      history.innerHTML = "";
+
+      entries.forEach(entry => {
+        balance += entry.amount;
+        const li = document.createElement("li");
+        li.className = "list-group-item d-flex justify-content-between";
+        li.innerText = `${entry.category} - ₹${entry.amount} at ${entry.time}`;
+        history.prepend(li);
+      });
+
+      document.getElementById("balance").innerText = balance;
+    }
+
+    function resetAll() {
+      localStorage.clear();
+      entries = [];
+      selectedCategory = "";
+      initialWallet = 0;
+      document.getElementById("initialInput").value = "";
+      document.getElementById("selectedCategory").innerText = "None";
+      document.getElementById("amountInput").value = "";
+      document.getElementById("resetMsg").innerText = "All data has been reset.";
+      render();
+    }
+
+    window.onload = () => {
+      loadData();
+      render();
+    };
+  </script>
+
+</body>
+</html>
